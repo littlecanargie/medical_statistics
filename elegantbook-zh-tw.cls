@@ -8,7 +8,7 @@
 %%%%%%%%%%%%%%%%%%%%%
 % % !Mode:: "TeX:UTF-8"
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{elegantbook}[2019/08/18 v3.09 ElegantBook document class]
+\ProvidesClass{elegantbook-zh-tw}[2026/12/16 v3.09 ElegantBook document class (Traditional Chinese)]
 
 
 \RequirePackage{kvoptions}
@@ -53,8 +53,11 @@
 \DeclareVoidOption{numbers}{\ekv{cite=numbers}}
 \DeclareVoidOption{authoryear}{\ekv{cite=authoryear}}
 
-\DeclareVoidOption{newtxmath}{\ekv{math=newtx}}
-\DeclareVoidOption{mtpro2}{\ekv{math=mtpro2}}
+\DeclareVoidOption{newtxmath}{\ekv{math=newtxmath}}
+% mtpro2 is not free software and is not in TeX Live; the option is kept only so that
+% old documents still compile, and it now uses newtxmath.
+\DeclareVoidOption{mtpro2}{\ekv{math=newtxmath}%
+  \ClassWarningNoLine{elegantbook-zh-tw}{Option `mtpro2' is no longer supported; using newtxmath}}
 
 \DeclareVoidOption{margintrue}{\ekv{marginpar=margintrue}}
 \DeclareVoidOption{marginfalse}{\ekv{marginpar=marginfalse}}
@@ -81,25 +84,36 @@
 \setlength\parindent{2em}
 
 % fontsetting
-\ifdefstring{\ELEGANT@math}{mtpro2}{
-\let\Bbbk\relax
-\RequirePackage[lite]{mtpro2}
-}{\relax}
-
-
 \PassOptionsToPackage{no-math}{fontspec}
 \ifdefstring{\ELEGANT@lang}{cn}{
-% fontset=fandol: ctex's OS-specific defaults need system fonts (e.g. SimHei on Windows);
-% Fandol ships with TeX Live, and every CJK family actually used is set explicitly below.
-\RequirePackage[UTF8, scheme=plain, fontset=fandol]{ctex}
-\setCJKmainfont[ItalicFont=AR PL UKai TW, BoldFont=cwTeXHeiBold]{AR PL UMing TW MBE}
-\setCJKfamilyfont{hei}{WenQuanYi Micro Hei Mono}
-\setCJKfamilyfont{kai}{AR PL UKai TW}
-\renewcommand{\heiti}{\CJKfamily{hei}}
-\renewcommand{\kaishu}{\CJKfamily{kai}}
+% Chinese fonts. Every font used here is free. The preferred fonts are system fonts that are
+% not part of TeX Live (on Debian/Ubuntu: fonts-arphic-uming, fonts-arphic-ukai,
+% fonts-cwtex-heib and fonts-wqy-microhei). When one of them is not installed, the class falls
+% back to fonts that ship with TeX Live (arphic-ttf: AR PL Mingti2L Big5 and AR PL KaitiM Big5,
+% with a synthetic bold), so the book compiles with TeX Live alone.
+% fontset=none: every CJK family is set explicitly below, so ctex need not look for any defaults.
+\RequirePackage[UTF8, scheme=plain, fontset=none]{ctex}
+% The Big5 fallbacks lack a few characters (e.g. 擀); xeCJK takes those from the GB versions.
+\IfFontExistsTF{AR PL UMing TW MBE}
+  {\def\ELEGANT@cjkmain{AR PL UMing TW MBE}\def\ELEGANT@cjkmainfb{}}
+  {\def\ELEGANT@cjkmain{bsmi00lp.ttf}\def\ELEGANT@cjkmainfb{FallBack=gbsn00lp.ttf}%
+   \xeCJKsetup{AutoFallBack=true}}
+\IfFontExistsTF{AR PL UKai TW}
+  {\def\ELEGANT@cjkkai{AR PL UKai TW}\def\ELEGANT@cjkkaifb{}}
+  {\def\ELEGANT@cjkkai{bkai00mp.ttf}\def\ELEGANT@cjkkaifb{FallBack=gkai00mp.ttf}%
+   \xeCJKsetup{AutoFallBack=true}}
+\IfFontExistsTF{cwTeXHeiBold}
+  {\def\ELEGANT@cjkbold{BoldFont=cwTeXHeiBold}}{\def\ELEGANT@cjkbold{AutoFakeBold=2.5}}
+\IfFontExistsTF{WenQuanYi Micro Hei Mono}
+  {\def\ELEGANT@cjkhei{WenQuanYi Micro Hei Mono}\def\ELEGANT@cjkheiopt{}}
+  {\let\ELEGANT@cjkhei\ELEGANT@cjkmain\def\ELEGANT@cjkheiopt{AutoFakeBold=2.5}}
+\begingroup\edef\x{\endgroup
+  \noexpand\setCJKmainfont[ItalicFont=\ELEGANT@cjkkai, \ELEGANT@cjkbold, \ELEGANT@cjkmainfb]{\ELEGANT@cjkmain}%
+  \noexpand\setCJKfamilyfont{kai}[ItalicFont=\ELEGANT@cjkkai, \ELEGANT@cjkbold, \ELEGANT@cjkkaifb]{\ELEGANT@cjkkai}%
+  \noexpand\setCJKfamilyfont{hei}[\ELEGANT@cjkheiopt]{\ELEGANT@cjkhei}}\x
+\providecommand{\heiti}{}\renewcommand{\heiti}{\CJKfamily{hei}}
+\providecommand{\kaishu}{}\renewcommand{\kaishu}{\CJKfamily{kai}}
 }
-
-\RequirePackage{ifxetex}
 
 \RequirePackage{newtxtext}
 % Newer newtxtext sets \defaultfontfeatures (e.g. Extension=.otf), which would leak into
@@ -276,7 +290,7 @@
 \RequirePackage{multicol,multirow}
 \RequirePackage{xcolor}
 \RequirePackage{fancyvrb}
-\RequirePackage{makecell,lipsum,hologo,setspace}
+\RequirePackage{makecell,setspace}
 
 %%中文结构名字
 \ifdefstring{\ELEGANT@lang}{cn}{
@@ -320,14 +334,11 @@
 \RequirePackage{tikz}
 \usetikzlibrary{backgrounds,calc,shadows,shapes.geometric, arrows}
 
-\tikzstyle{rnd} = [rectangle, rounded corners, 
-minimum width=3cm, 
-minimum height=1cm,
-text centered, 
-draw=black
-]
-
-\tikzstyle{arrow} = [thick,->,>=stealth]
+\tikzset{
+  rnd/.style={rectangle, rounded corners, minimum width=3cm, minimum height=1cm,
+    text centered, draw=black},
+  arrow/.style={thick,->,>=stealth},
+}
 
 \usepackage[object=vectorian]{pgfornament} %% 
 
